@@ -657,6 +657,10 @@ func TestRunReleaseVerifierRoutineFailsWhenAssetsMissing(t *testing.T) {
 func TestRunDocsDriftCheckerRoutineWritesPassedReport(t *testing.T) {
 	root := t.TempDir()
 	project := createDocsDriftFixture(t, root, []string{"pr-reviewer", "docs-drift-checker"})
+	// A thin entrypoint can route to the catalog without repeating every ID.
+	if err := os.WriteFile(filepath.Join(project, "SKILL.md"), []byte("See [routine commands](docs/routines/README.md).\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	reportPath := filepath.Join(root, "reports", "docs-drift-checker.json")
 
 	if err := cmdRunRoutine([]string{"docs-drift-checker", "--repo", project, "--write-report", reportPath}); err != nil {
@@ -679,7 +683,6 @@ func TestRunDocsDriftCheckerRoutineWritesPassedReport(t *testing.T) {
 		"Routine specs in routines/: docs-drift-checker, pr-reviewer",
 		"README.md mentions all runnable routines",
 		"README.zh-CN.md mentions all runnable routines",
-		"SKILL.md mentions all runnable routines",
 		"docs/routines/README.md mentions all runnable routines",
 		"docs/v2-usage.md mentions all runnable routines",
 		"docs/roadmap.md mentions all runnable routines",

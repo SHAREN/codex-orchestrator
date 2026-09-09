@@ -90,7 +90,7 @@ or `blocked` evidence.
 `run-routine docs-drift-checker` is a read-only local docs drift checker. It
 does not load or update the ledger. It parses runnable routine IDs from
 `cmd/codex-orchestrator/main.go`, checks that each runnable routine has a JSON
-spec under `routines/`, and scans `README.md`, `README.zh-CN.md`, `SKILL.md`,
+spec under `routines/`, and scans `README.md`, `README.zh-CN.md`,
 `docs/routines/README.md`, `docs/v2-usage.md`, and `docs/roadmap.md` when
 present for obvious missing routine references or stale status text. It also
 scans `docs/reviews/*.md` for accepted or merged central-impact task notes that
@@ -99,7 +99,8 @@ or explicit docs-drift decision. Missing specs, docs references, or
 post-merge docs-drift guard warnings fail; missing repository/source/spec or
 review-doc access blocks. It does not stage, commit, merge, push, tag, release,
 clean worktrees, dispatch sessions, mutate the ledger, or claim runtime proof;
-this MVP emits `local` or `blocked` evidence.
+this MVP emits `local` or `blocked` evidence. The skill entrypoint links to
+references and does not need to repeat the routine catalog.
 
 `run-routine evidence-label-auditor` is a read-only local/static evidence-label
 checker. It does not load or update the ledger. It scans explicit repo-local

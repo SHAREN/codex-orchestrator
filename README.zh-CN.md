@@ -4,16 +4,17 @@
 
 > 📖 这套纪律的 harness 无关核心（证据四级制、派发契约、验收铁律、ORC 反模式表）在 [orchestration-playbook](https://github.com/indiekitai/orchestration-playbook)。本仓库是 Codex App 适配层。
 
-**面向真实代码仓库的 Codex App 优先 Loop Engineering 工程控制层。**
+**为明确委派的工程任务提供轻量监督。**
 
-Loop Engineering 是一套工程方法：把目标、状态、反馈、审查和退出条件放进 Agent
-工作流里。`codex-orchestrator` 是 Codex App 里的那层工程控制层，也就是 harness：
-先把工作拆成边界清楚的任务，再启动隔离的 worktree 会话；用本地账本（ledger）记录状态，用心跳
-（heartbeat）定时唤醒检查；完成的分支先审查，确认可接受后再 merge/push，最后清理
-worktree，并继续推进路线图。
+这个 skill 在多个 worker 和可恢复任务之间保留工作归属、验收证据与总体目标。
+默认采用最小可用流程：普通改动由主 agent 审查，风险或项目规则需要时再独立审查，
+用户要求定期或后续工作时才配置 heartbeat。
 
-它的目标不是“让 Agent 一直自动写代码”，而是让每一个 worker 分支都能被审查、拒绝、
-合并和清理。
+Go helper 可选。已有项目继续使用原有 ledger 和 campaign；新的轻量任务可以只用
+一份状态文件。status/context 是按需生成的视图，不需要分别维护。
+
+[SKILL.md](SKILL.md) 是当前执行规则；[helper 操作](docs/operations.md) 提供按需
+读取的 CLI 入口。旧架构文档保留可选功能与历史设计，不代表必须创建多种角色或执行完整派发流程。
 
 <img src="docs/assets/codex-orchestrator-social-card.svg" alt="codex-orchestrator overview">
 
@@ -48,17 +49,11 @@ harness 真正要做的是，把一个项目里“什么算对”变成 Agent �
 
 ## 什么时候适合用
 
-适合用在超过一个普通 Codex 聊天能稳妥处理的工作：
+适用于用户明确要求协调多个独立 worker，或持续监督需要恢复、验收与交付的任务队列。
+仓库大、操作 worktree、询问状态、设置提醒，本身都不需要完整编排。
 
-- 一个大仓里有多个模块或应用；
-- 一个功能包可以拆成几条相关的 worktree 会话；
-- 需要无人值守跑一段时间，第二天还能审计和交接；
-- 对证据边界敏感，必须区分 `local`、`proxy`、`direct` 和 `blocked`；
-- worker 只负责提交分支，最终由统领统一审查、合并、推送和清理。
-
-不适合小 copy、单文件 bugfix，或“随便优化一下”这种成功条件模糊的请求。如果任务涉及真实
-支付、provider、生产环境、硬件或 owner 授权，codex-orchestrator 可以准备和跟踪安全部分，
-但应该在边界处停下，而不是假装自己有授权。
+当前请求的已授权子任务使用内置 subagent；只有用户明确要求创建独立任务时，才在侧栏
+新建任务。沿用已有授权，只在实际动作缺少必要权限时请求补充。
 
 ## 先选最小的 loop
 

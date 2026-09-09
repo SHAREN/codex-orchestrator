@@ -1,4 +1,4 @@
 interface:
   display_name: "Codex Orchestrator"
-  short_description: "Supervise multi-package Codex App work without premature stops"
-  default_prompt: "Use $codex-orchestrator to preserve the umbrella campaign across bounded packages, dispatch isolated workers, require independent review, merge/push/cleanup accepted work, and pause only after campaign completion or an explicit blocker/user pause."
+  short_description: "Coordinate delegated work with durable ownership and evidence"
+  default_prompt: "Use $codex-orchestrator to supervise the authorized work with the smallest useful coordination loop. Preserve worktree ownership, resumable state, acceptance evidence, and the overall outcome; choose review depth by risk and reuse current tool contracts."

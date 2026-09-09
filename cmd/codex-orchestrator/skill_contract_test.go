@@ -2,34 +2,34 @@ package main
 
 import (
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
 
-func TestSkillKeepsDispatchHardGuardsVisible(t *testing.T) {
-	raw, err := os.ReadFile("../../SKILL.md")
-	if err != nil {
-		t.Fatalf("read SKILL.md: %v", err)
-	}
-
-	text := string(raw)
-	if lines := strings.Count(text, "\n") + 1; lines > 500 {
-		t.Fatalf("SKILL.md has %d lines; keep the core skill under 500 lines and move details to references", lines)
-	}
-
-	required := []string{
-		"## Campaign Continuity",
-		"campaign pause-check",
-		"Do not narrow a finish-all campaign",
-		"fresh **Project Orchestrator**",
-		"Never manually wrap the prompt",
-		"### 3. Contract reachability",
-		"View the persisted automation through the app tool",
-		"original worker/session",
-	}
-	for _, fragment := range required {
-		if !strings.Contains(text, fragment) {
-			t.Errorf("SKILL.md is missing dispatch guard %q", fragment)
+// Check that progressive disclosure is usable, without freezing prose or a
+// particular orchestration policy into string-matching assertions.
+func TestSkillLocalReferencesResolve(t *testing.T) {
+	root := filepath.Join("..", "..")
+	links := regexp.MustCompile(`\[[^\]]+\]\(([^)]+)\)`)
+	for _, relative := range []string{"SKILL.md", "docs/operations.md"} {
+		path := filepath.Join(root, relative)
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", relative, err)
+		}
+		for _, match := range links.FindAllStringSubmatch(string(raw), -1) {
+			target := strings.SplitN(match[1], "#", 2)[0]
+			if target == "" || strings.Contains(target, "://") {
+				continue
+			}
+			info, err := os.Stat(filepath.Join(filepath.Dir(path), target))
+			if err != nil {
+				t.Errorf("%s: reference %q: %v", relative, target, err)
+			} else if info.IsDir() {
+				t.Errorf("%s: reference %q must point to a readable file", relative, target)
+			}
 		}
 	}
 }

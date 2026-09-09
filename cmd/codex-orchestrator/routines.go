@@ -711,11 +711,11 @@ func runDocsDriftCheckerRoutine(repo string) RoutineRunReport {
 	return report
 }
 
+// The skill entrypoint routes to references; it need not duplicate the catalog.
 func routineReferenceDocs() []string {
 	return []string{
 		"README.md",
 		"README.zh-CN.md",
-		"SKILL.md",
 		filepath.Join("docs", "routines", "README.md"),
 		filepath.Join("docs", "v2-usage.md"),
 	}

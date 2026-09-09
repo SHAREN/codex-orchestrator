@@ -4,18 +4,21 @@
 
 > 📖 The harness-agnostic core of this discipline — evidence levels, dispatch contract, acceptance rules, ORC anti-patterns — lives in [orchestration-playbook](https://github.com/indiekitai/orchestration-playbook). This repo is the Codex App adapter.
 
-**A Codex App-first engineering harness for Loop Engineering in real
-repositories.**
+**Lightweight supervision for explicitly delegated engineering work in Codex.**
 
-Loop Engineering is the discipline: design the goal, state, feedback, review,
-and exit conditions around an agent loop. `codex-orchestrator` is the harness
-for that discipline in Codex App: split work into bounded tasks, start isolated
-worktree sessions, track state in a local ledger, wake up on a heartbeat,
-review completed branches, merge/push accepted work, clean up, and continue
-through a roadmap.
+Use the skill to keep ownership, acceptance evidence, and the overall outcome
+clear across workers and resumable tasks. Choose the smallest useful loop:
+review ordinary changes in the coordinator, use independent review when risk or
+policy requires it, and add a heartbeat only for requested recurring work.
 
-The point is not to let agents write forever. The point is to make every worker
-branch reviewable, rejectable, mergeable, and cleanable.
+The Go helper is optional. Existing projects can retain their ledgers and
+campaigns; new lightweight runs can use one compact state file. Status and
+context reports are generated views, not separate records to maintain.
+
+[SKILL.md](SKILL.md) is the current execution policy;
+[helper operations](docs/operations.md) routes to optional CLI details.
+Older architecture guides describe available or historical workflows, not
+mandatory team roles or dispatch steps.
 
 <img src="docs/assets/codex-orchestrator-social-card.svg" alt="codex-orchestrator overview">
 
@@ -56,21 +59,14 @@ into the loop.
 
 ## When To Use It
 
-Use it when a feature or project needs more than one ordinary Codex chat:
+Use it when the user asks to coordinate multiple independent workers or
+supervise an ongoing delivery queue with resumable ownership and acceptance.
+Repository size, a worktree operation, a status question, or a reminder alone
+is not a reason to activate full orchestration.
 
-- a large repository with several modules or apps;
-- a feature package that can be split into related worktree sessions;
-- unattended work where the next morning needs an auditable handoff;
-- evidence-sensitive work where `local`, `proxy`, `direct`, and `blocked`
-  claims must stay separate;
-- branches that should be reviewed, merged, pushed, and cleaned by a supervising
-  orchestrator instead of by individual workers.
-
-Do not use the full workflow for a small copy edit, a one-file bug fix, or a
-vague "make this better" request. If the work needs live payment/provider,
-production, hardware, or owner authorization, codex-orchestrator can prepare and
-track the safe parts, but it should stop at the boundary instead of pretending
-to have authority.
+Use built-in subagents for authorized subtasks of the current request. Create a
+separate sidebar task only when the user explicitly requests one. Preserve
+existing authorization and require missing authority only for the actual action.
 
 ## Choose The Smallest Loop
 

@@ -10,7 +10,6 @@
     "routines/*.json",
     "README.md",
     "README.zh-CN.md",
-    "SKILL.md",
     "docs/routines/README.md",
     "docs/v2-usage.md",
     "docs/reviews/*.md",
@@ -36,7 +35,7 @@
     "runnable run-routine ids extracted",
     "routines directory readable",
     "each runnable routine has a JSON spec",
-    "README.md, README.zh-CN.md, SKILL.md, docs/routines/README.md, and docs/v2-usage.md mention each runnable routine",
+    "README.md, README.zh-CN.md, docs/routines/README.md, and docs/v2-usage.md mention each runnable routine",
     "docs/roadmap.md checked for runnable routine mentions and stale status text when present",
     "docs/reviews checked for accepted/merged central-impact task notes missing central docs update or docs-drift decision"
   ],
