@@ -2,6 +2,8 @@
 
 # codex-orchestrator
 
+This fork includes a [Windows Desktop issue relay example](examples/sfago-desktop/README.md) (Russian). It is opt-in and separate from the upstream skill.
+
 > 📖 The harness-agnostic core of this discipline — evidence levels, dispatch contract, acceptance rules, ORC anti-patterns — lives in [orchestration-playbook](https://github.com/indiekitai/orchestration-playbook). This repo is the Codex App adapter.
 
 **Lightweight supervision for explicitly delegated engineering work in Codex.**
