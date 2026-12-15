@@ -17,14 +17,35 @@ $roles = @{
     Router = 'ROUTER_THREAD_ID'
     Log    = 'LOG_THREAD_ID'
 }
-if (!$preview -and ($roles.Values -match '_THREAD_ID$')) { throw 'Заполни локальные ID ролей' }
+$uuid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
+if (!$preview -and (($roles.Values -notmatch "^$uuid$") -or
+    @($roles.Values | Sort-Object -Unique).Count -ne $roles.Count)) {
+    throw 'Укажи разные локальные UUID ролей'
+}
+
+function Test-IntakeReceipt($Path, $Origin, $Destination) {
+    if (!(Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+    $lines = @(Get-Content -LiteralPath $Path -Encoding utf8)
+    $route = "issue=#$Issue kind=intake from=$Origin/$($roles[$Origin]) to=$Destination/$($roles[$Destination])"
+    return $lines.Count -eq 2 -and
+        $lines[0] -match "^\S+ \[SFA-GO RELAY event=$uuid $([regex]::Escape($route))\]$" -and
+        $lines[1] -cmatch "^queued $uuid$"
+}
+
 $scope = 'general'
 $tracked = $Kind -in 'intake','source'
-if ($tracked) {
+if ($Issue) { $receipts = Join-Path $root ".sfa-relay/issue-$Issue" }
+$fromPulse = if ($preview) { $PreviewFrom -eq 'Pulse' } else { $env:CODEX_THREAD_ID -eq $roles.Pulse }
+$intakeAlert = $fromPulse -and $Issue -and $To -eq 'Mirror' -and $Kind -in 'status','blocker' -and
+    (Test-Path -LiteralPath (Join-Path $receipts 'Pulse.txt') -PathType Leaf)
+if ($tracked -or $intakeAlert) {
     if (!$Issue) { throw 'Для приёма заявки нужен номер issue' }
     $scope = "#$Issue"
     $deferred = Get-Content -LiteralPath (Join-Path $root 'SFA_GO_DEFERRED.json') -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
     if ($deferred.Contains([string]$Issue)) { throw 'Задача в реестре отсрочек. Не передавай её как новую.' }
+    if ($intakeAlert -and !(Test-IntakeReceipt (Join-Path $receipts 'Pulse.txt') Pulse Inbox)) {
+        throw 'Нет подтверждённой передачи Pulse в Inbox'
+    }
 } elseif ($Issue) {
     $scope = "#$Issue"
     $queue = Get-Content -LiteralPath (Join-Path $root 'CODEX-QUEUE.md') -Raw -Encoding utf8
@@ -42,12 +63,11 @@ if (!$from -or !$roles[$To] -or $sender -eq $roles[$To]) { throw 'Отправи
 if ($from -eq 'Worker' -and $Kind -notin 'result','blocker') { throw 'Исполнитель может сообщить только результат или блокер' }
 if ($tracked) {
     $next = @{ Pulse = 'Inbox'; Inbox = 'Router'; Router = 'Mirror'; Mirror = 'Log' }
-    $receipts = Join-Path $root ".sfa-relay/issue-$Issue"
     $claim = Join-Path $receipts "$from.txt"
     if ($Kind -eq 'source') {
         if ($from -ne 'Pulse' -or $To -ne 'Router') { throw 'Сверку источника передаёт только Pulse в Router' }
         if ((Test-Path -LiteralPath (Join-Path $receipts 'Router.txt')) -or
-            !(Select-String -LiteralPath (Join-Path $receipts 'Inbox.txt') -Pattern '^queued [0-9a-f-]{36}$' -Quiet)) {
+            !(Test-IntakeReceipt (Join-Path $receipts 'Inbox.txt') Inbox Router)) {
             throw 'Нет незавершённой передачи от Inbox в Router'
         }
         $claim = Join-Path $receipts 'Source.txt'
@@ -66,8 +86,9 @@ $pkg = Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1
 if (!$pkg) { throw 'Codex Desktop не найден' }
 $codex = Join-Path $pkg.InstallLocation 'app\resources\codex.exe'
 if (!(Test-Path -LiteralPath $codex -PathType Leaf)) { throw 'Нет codex.exe в пакете Desktop' }
-if ($tracked) {
-    # CreateNew исключает параллельную отправку. При обрыве оставь событие для сверки.
+if ($Issue) {
+    if (!$tracked) { $claim = Join-Path $receipts "event-$eventId.txt" }
+    # Для intake и source один файл на этап. Остальные события сверяй по ID.
     [void][IO.Directory]::CreateDirectory($receipts)
     $file = [IO.File]::Open($claim, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
     try {
@@ -75,9 +96,17 @@ if ($tracked) {
     } finally { $file.Dispose() }
 }
 Write-Output $header
-$reply = & $codex queue --thread $roles[$To] --message $body
-if ($LASTEXITCODE -ne 0 -or ($reply -join "`n") -notmatch "Queued message ([0-9a-f-]+) for thread $($roles[$To])\.") {
+# Проверяем код завершения и вывод вместе, в том числе при ошибке запуска.
+$PSNativeCommandUseErrorActionPreference = $false
+$reply = & $codex queue --thread $roles[$To] --message $body 2>&1
+$output = $reply -join "`n"
+if ($LASTEXITCODE -ne 0 -and $output -match '(?m)^Error: failed to start embedded app server:' -and
+    $output -notmatch 'Queued message') {
+    if ($Issue) { Add-Content -LiteralPath $claim -Encoding utf8 -Value 'failed-before-queue embedded-server' }
+    throw 'Desktop не запустил встроенный сервер. Проверь разрешение на запуск send.ps1. Не повторяй автоматически.'
+}
+if ($LASTEXITCODE -ne 0 -or $output -notmatch "(?m)^Queued message ($uuid) for thread $($roles[$To])\.[ \t]*\r?$") {
     throw 'Приём не подтверждён. Сверь событие в целевом треде до любых повторов.'
 }
-if ($tracked) { Add-Content -LiteralPath $claim -Encoding utf8 -Value "queued $($Matches[1])" }
+if ($Issue) { Add-Content -LiteralPath $claim -Encoding utf8 -Value "queued $($Matches[1])" }
 Write-Output $reply
